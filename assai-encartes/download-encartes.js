@@ -115,6 +115,33 @@ async function buscarDados(deps = {}, url = OFERTAS_URL) {
   }
 }
 
+const hojeFortaleza = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Fortaleza" });
+
+/**
+ * Evidência da fonte para o coletor: a loja existe no payload e quantos encartes dela
+ * estão em vigor hoje. Zero encartes só prova ausência com a loja conferida e com a lista
+ * de ofertas presente; payload sem `lojas` ou sem `ofertas` continua sendo erro, nunca zero.
+ */
+function prepararComEvidencia(payload, lojaPagina, args = {}, avisar = console.warn, hoje = hojeFortaleza()) {
+  if (!Array.isArray(payload?.ofertas)) throw new Error("Payload de ofertas sem a lista `ofertas`.");
+  const encartes = prepararOfertas(payload, lojaPagina, { ...args, onlyNewest: false }, avisar);
+  const loja = payload.lojas.find((candidata) =>
+    mesmoIdentificador(candidata.eid, lojaPagina.eid) && mesmoIdentificador(candidata.nid, lojaPagina.nid));
+  return {
+    encartes: args.onlyNewest ? encartes.slice(0, 1) : encartes,
+    evidenciaFonte: {
+      loja: { eid: loja.eid, nid: loja.nid, nome: loja.name },
+      quantidadeFlyersNaFonte: encartes.filter((e) => e.meta.vigencia.de <= hoje && hoje <= e.meta.vigencia.ate).length,
+    },
+  };
+}
+
+async function descobrirComEvidencia(args, deps) {
+  const { payload, lojaPagina } = await buscarDados(deps, args.url);
+  return prepararComEvidencia(payload, lojaPagina, args, console.warn, args.hoje);
+}
+
+// Caminho legado (Fortaleza): inalterado, tolera payload sem `ofertas`.
 async function descobrir(args, deps) {
   const { payload, lojaPagina } = await buscarDados(deps, args.url);
   return prepararOfertas(payload, lojaPagina, args);
@@ -159,4 +186,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { descobrir, normalizarData, prepararOfertas };
+module.exports = { descobrir, descobrirComEvidencia, normalizarData, prepararOfertas, prepararComEvidencia };
