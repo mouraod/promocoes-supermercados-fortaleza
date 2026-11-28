@@ -177,3 +177,63 @@ test("Assaí conserva erro de navegação e fecha browser mesmo quando o payload
   await new Promise((resolve) => setImmediate(resolve));
   assert.equal(fechado, true);
 });
+
+const PARALELA = { eid: "4", nid: "29381" };
+const payloadBahia = (ofertas) => ({
+  lojas: [
+    { eid: "4", nid: "12390", name: "Assaí Salvador Mussurunga" },
+    { eid: "4", nid: "29381", name: "Assaí Salvador Paralela" },
+    { eid: "6", nid: "172", name: "Assaí Bezerra M" },
+  ],
+  ofertas,
+});
+const ofertaDe = (id, loja, de, ate) => ({
+  id, title: `Encarte ${id}`, start_date: de, end_date: ate, destaque: 0,
+  lojas: [loja], images: [{ url: `${URL_CDN}/${id}-1.jpg` }],
+});
+
+test("evidência: loja presente no payload sem ofertas dela prova ausência (0 flyers)", () => {
+  const { prepararComEvidencia } = require("./download-encartes");
+  const p = payloadBahia([ofertaDe(1, { eid: "6", nid: "172" }, "28/11/2026", "29/11/2026")]);
+  const r = prepararComEvidencia(p, PARALELA, {}, () => {}, "2026-11-28");
+  assert.deepEqual(r.encartes, []);
+  assert.deepEqual(r.evidenciaFonte, {
+    loja: { eid: "4", nid: "29381", nome: "Assaí Salvador Paralela" },
+    quantidadeFlyersNaFonte: 0,
+  });
+});
+
+test("evidência: conta só os encartes da loja em vigor hoje", () => {
+  const { prepararComEvidencia } = require("./download-encartes");
+  const p = payloadBahia([
+    ofertaDe(10, PARALELA, "27/11/2026", "27/11/2026"),
+    ofertaDe(11, PARALELA, "28/11/2026", "29/11/2026"),
+  ]);
+  const r = prepararComEvidencia(p, PARALELA, {}, () => {}, "2026-11-28");
+  assert.equal(r.encartes.length, 2);
+  assert.equal(r.evidenciaFonte.quantidadeFlyersNaFonte, 1);
+  const vencida = prepararComEvidencia(p, PARALELA, {}, () => {}, "2026-11-30");
+  assert.equal(vencida.evidenciaFonte.quantidadeFlyersNaFonte, 0);
+});
+
+test("evidência: loja ausente do payload ou payload sem ofertas é erro, nunca zero", () => {
+  const { prepararComEvidencia } = require("./download-encartes");
+  assert.throws(() => prepararComEvidencia(payloadBahia([]), { eid: "4", nid: "999" }, {}, () => {}), /não encontrada/);
+  assert.throws(() => prepararComEvidencia({ lojas: payloadBahia([]).lojas }, PARALELA, {}, () => {}), /sem a lista `ofertas`/);
+  assert.throws(() => prepararComEvidencia({ ofertas: [] }, PARALELA, {}, () => {}), /não encontrada/);
+});
+
+test("descobrirComEvidencia devolve encartes e evidência pela mesma leitura do payload", async () => {
+  const { descobrirComEvidencia } = require("./download-encartes");
+  const p = payloadBahia([]);
+  const page = {
+    goto: async () => {},
+    waitForResponse: async () => ({ json: async () => p }),
+    locator: () => ({ evaluate: async () => PARALELA }),
+  };
+  const deps = { chromium: { launch: async () => ({ newContext: async () => ({ newPage: async () => page }), close: async () => {} }) } };
+  const r = await descobrirComEvidencia({ url: "https://www.assai.com.br/ofertas/bahia/assai-salvador-paralela", hoje: "2026-11-28" }, deps);
+  assert.deepEqual(r.encartes, []);
+  assert.equal(r.evidenciaFonte.loja.nome, "Assaí Salvador Paralela");
+  assert.equal(r.evidenciaFonte.quantidadeFlyersNaFonte, 0);
+});
