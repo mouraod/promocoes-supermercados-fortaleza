@@ -124,6 +124,27 @@
         "storage.googleapis.com"
       ],
       "rotina": true
+    },
+    {
+      "rede": "hirota",
+      "nome": "Hirota",
+      "adapter": "hirota-encartes/download-encartes.js",
+      "loja": "nazare",
+      "loja_nome": "Ipiranga - Av. Nazaré (referência)",
+      "bairro": "Ipiranga",
+      "endereco": "Avenida Nazaré, 1299 - Ipiranga, São Paulo - SP",
+      "fonte": "https://hirotafood.com.br/ofertas-da-semana/",
+      "identificador_fonte": {
+        "url": "https://hirotafood.com.br/ofertas-da-semana/",
+        "abrangencia_declarada": {
+          "decidido_por": "Davi, 30/11/2026",
+          "texto": "Tabloide de rede, sem loja na fonte; Av. Nazaré 1299 (Ipiranga) entra só como loja de referência da praça."
+        }
+      },
+      "hosts_permitidos": [
+        "hirotafood.com.br"
+      ],
+      "rotina": true
     }
   ]
 }
