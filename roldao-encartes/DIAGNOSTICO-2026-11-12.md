@@ -1,5 +1,7 @@
 # Diagnóstico: "roldao: seleção vazia — ausência não comprovada" (12/11/2026)
 
+> **Superado em 23/12/2026:** os cards de `/ofertas/` declaram lojas e período. O adapter escolhe por eles quando não há `--post-roldao`; a revisão visual continua obrigatória.
+
 ## Conclusão
 
 Não é intermitência da fonte nem filtro do adapter. A falha é determinística: o coletor

@@ -20,7 +20,7 @@ para Fortaleza.
    (`woocommerce-product-gallery__wrapper`).
 3. Baixa todas as páginas da galeria, em ordem, sem cortar miniaturas.
 4. A vigência vem do título do post; sem data legível o encarte não é
-   publicado.
+   publicado. O início pode vir curto (`14 A 24/12/2026`); o fim precisa ser completo.
 
 ## Identidade e vigência
 
